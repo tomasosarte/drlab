@@ -14,21 +14,14 @@ class TransitionBatch:
     returns: th.Tensor | np.ndarray      # [B, 1] (float)
 
     def to(self, device: th.device | str) -> TransitionBatch:
-        d = th.device(device)
-
-        def move(value: th.Tensor | np.ndarray) -> th.Tensor:
-            if isinstance(value, np.ndarray):
-                return th.from_numpy(value).to(d)
-            return value.to(d)
-
         return TransitionBatch(
-            states=move(self.states),
-            actions=move(self.actions),
-            rewards=move(self.rewards),
-            terminated=move(self.terminated),
-            truncated=move(self.truncated),
-            next_states=move(self.next_states),
-            returns=move(self.returns),
+            states=th.as_tensor(self.states, device=device),
+            actions=th.as_tensor(self.actions, device=device),
+            rewards=th.as_tensor(self.rewards, device=device),
+            terminated=th.as_tensor(self.terminated, device=device),
+            truncated=th.as_tensor(self.truncated, device=device),
+            next_states=th.as_tensor(self.next_states, device=device),
+            returns=th.as_tensor(self.returns, device=device),
         )
 
     def cat(self, other: TransitionBatch) -> TransitionBatch:

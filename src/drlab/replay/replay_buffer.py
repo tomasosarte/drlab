@@ -81,16 +81,15 @@ class ReplayBuffer:
         self.size = min(self.size + B, self.capacity)
 
     def get_all(self) -> TransitionBatch:
-        states = th.from_numpy(self.states[:self.size]).to(self.device)
-        next_states = th.from_numpy(self.next_states[:self.size]).to(self.device)
-        actions = th.from_numpy(self.actions[:self.size]).to(self.device)
-        rewards = th.from_numpy(self.rewards[:self.size]).to(self.device)
-        terminated = th.from_numpy(self.terminated[:self.size]).to(self.device)
-        truncated = th.from_numpy(self.truncated[:self.size]).to(self.device)
-        returns = th.from_numpy(self.returns[:self.size]).to(self.device)
         return TransitionBatch(
-            states, actions, rewards, terminated, truncated, next_states, returns
-        )
+            states=self.states[:self.size],
+            actions=self.actions[:self.size],
+            rewards=self.rewards[:self.size],
+            terminated=self.terminated[:self.size],
+            truncated=self.truncated[:self.size],
+            next_states=self.next_states[:self.size],
+            returns=self.returns[:self.size],
+        ).to(self.device)
 
     def sample(self, batch_size: int) -> TransitionBatch:
         if self.size == 0:
@@ -98,14 +97,12 @@ class ReplayBuffer:
         b = min(int(batch_size), self.size)
         idx = np.random.randint(0, self.size, size=b)
 
-        states = th.from_numpy(self.states[idx]).to(self.device)
-        next_states = th.from_numpy(self.next_states[idx]).to(self.device)
-        actions = th.from_numpy(self.actions[idx]).to(self.device)               # long already
-        rewards = th.from_numpy(self.rewards[idx]).to(self.device)               # float32
-        terminated = th.from_numpy(self.terminated[idx]).to(self.device)         # bool
-        truncated = th.from_numpy(self.truncated[idx]).to(self.device)           # bool
-        returns = th.from_numpy(self.returns[idx]).to(self.device)               # float32
-
         return TransitionBatch(
-            states, actions, rewards, terminated, truncated, next_states, returns
-        )
+            states=self.states[idx],
+            actions=self.actions[idx],
+            rewards=self.rewards[idx],
+            terminated=self.terminated[idx],
+            truncated=self.truncated[idx],
+            next_states=self.next_states[idx],
+            returns=self.returns[idx],
+        ).to(self.device)

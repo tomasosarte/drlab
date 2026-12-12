@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.12] - 2026-12-12
+## [0.2.13] - 2026-12-12
 
 ### Added
 
@@ -18,10 +18,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- `OffPolicyExperiment.run()` preserves restored step counts, schedules callbacks
-  from that count, and initializes the progress bar accordingly.
 - Off-policy regularization creates scalar tensors directly on the observation
   device, avoiding a host-to-device scalar transfer during CUDA capture.
+
+## [0.2.12] - 2026-10-11
+
+### Fixed
+
+- `OffPolicyExperiment.run()` preserves restored step counts, schedules callbacks
+  from that count, and initializes the progress bar accordingly.
 
 ## [0.2.11] - 2026-08-20
 
@@ -188,8 +193,9 @@ from 0.2.5; it only updates the package version metadata.
 
 - Initial release of `drlab`.
 
-[Unreleased]: https://github.com/tomasosarte/drlab/compare/v0.2.12...HEAD
-[0.2.12]: https://github.com/tomasosarte/drlab/compare/v0.2.11...v0.2.12
+[Unreleased]: https://github.com/tomasosarte/drlab/compare/v0.2.13...HEAD
+[0.2.13]: https://github.com/tomasosarte/drlab/compare/6ab0196...v0.2.13
+[0.2.12]: https://github.com/tomasosarte/drlab/compare/v0.2.11...6ab0196
 [0.2.11]: https://github.com/tomasosarte/drlab/compare/v0.2.10...v0.2.11
 [0.2.10]: https://github.com/tomasosarte/drlab/compare/v0.2.9...v0.2.10
 [0.2.9]: https://github.com/tomasosarte/drlab/compare/v0.2.8...v0.2.9

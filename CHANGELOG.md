@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.14] - 2026-12-12
+
+### Added
+
+- Added `batch_transfers` to group replay minibatch transfers for each update
+  block when replay is enabled and `use_last_episode=False`.
+- `ReplayBuffer.sample()` accepts `repeats` to sample a block, and
+  `TransitionBatch` supports indexing the block one minibatch at a time.
+
 ## [0.2.13] - 2026-12-12
 
 ### Added
@@ -193,7 +202,8 @@ from 0.2.5; it only updates the package version metadata.
 
 - Initial release of `drlab`.
 
-[Unreleased]: https://github.com/tomasosarte/drlab/compare/v0.2.13...HEAD
+[Unreleased]: https://github.com/tomasosarte/drlab/compare/v0.2.14...HEAD
+[0.2.14]: https://github.com/tomasosarte/drlab/compare/v0.2.13...v0.2.14
 [0.2.13]: https://github.com/tomasosarte/drlab/compare/6ab0196...v0.2.13
 [0.2.12]: https://github.com/tomasosarte/drlab/compare/v0.2.11...6ab0196
 [0.2.11]: https://github.com/tomasosarte/drlab/compare/v0.2.10...v0.2.11

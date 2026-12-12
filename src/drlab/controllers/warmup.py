@@ -22,12 +22,16 @@ class WarmupController(ContinuousActionController, DiscreteActionController):
         if warmup_steps < 0:
             raise ValueError("warmup_steps must be >= 0.")
 
+    @property
+    def in_warmup(self) -> bool:
+        return self.steps < self.warmup_steps
+
     def choose(
         self,
         obs: th.Tensor,
         **kwargs,
     ) -> th.Tensor:
-        if self.steps >= self.warmup_steps:
+        if not self.in_warmup:
             return self.controller.choose(obs, **kwargs)
 
         batch_size = obs.shape[0]
@@ -36,7 +40,7 @@ class WarmupController(ContinuousActionController, DiscreteActionController):
         return th.as_tensor(np.asarray(actions), device=obs.device)
 
     def probabilities(self, obs: th.Tensor, **kwargs) -> th.Tensor:
-        if self.steps >= self.warmup_steps:
+        if not self.in_warmup:
             return self.controller.probabilities(obs, **kwargs)
 
         return th.ones((obs.shape[0], self.num_actions), device=obs.device) / self.num_actions

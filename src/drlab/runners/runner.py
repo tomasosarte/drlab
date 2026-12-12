@@ -3,7 +3,7 @@ import numpy as np
 import gymnasium as gym
 
 from drlab.replay import TransitionBatch
-from drlab.controllers import Controller, ContinuousActionController
+from drlab.controllers import Controller, ContinuousActionController, WarmupController
 
 class Runner:
 
@@ -117,7 +117,10 @@ class Runner:
         while True:
 
             # 1. Environment step
-            state_t = th.as_tensor(self.state, dtype=th.float32, device=self.device).unsqueeze(0)
+            device = self.device
+            if isinstance(self.controller, WarmupController) and self.controller.in_warmup:
+                device = "cpu"
+            state_t = th.as_tensor(self.state, dtype=th.float32, device=device).unsqueeze(0)
             with th.inference_mode():
                 action_t = self.controller.choose(state_t)
             action = self._action_to_env(action_t)

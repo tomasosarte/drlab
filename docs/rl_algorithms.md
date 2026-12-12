@@ -99,6 +99,7 @@ callbacks run immediately at it, then at each `step_callback_interval` afterward
 | `batch_size` | Number of transitions in a training batch. Defaults to `128`. |
 | `use_last_episode` | Whether to include the latest episode in the training batch. Defaults to `True`. |
 | `grad_repeats` | Learner updates performed per collected batch. Defaults to `1`. |
+| `batch_transfers` | Transfer all replay minibatches for one update block together. Defaults to `False`. Applies with `use_replay=True` and `use_last_episode=False`. |
 | `step_callback` | Optional callback receiving the current step. |
 | `step_callback_interval` | Number of steps between callback calls. |
 | `learning_starts` | Step at which learning begins. Defaults to `batch_size`. |

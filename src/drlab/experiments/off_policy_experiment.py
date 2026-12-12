@@ -27,6 +27,7 @@ class OffPolicyExperimentConfig:
     learning_starts: int | None = None
     warmup_steps: int = 0
     cuda_graph_actions: bool = False
+    batch_transfers: bool = False
 
 
 class OffPolicyExperiment:
@@ -42,6 +43,9 @@ class OffPolicyExperiment:
         # Init experiment settings
         self.max_steps = config.max_steps
         self.grad_repeats = config.grad_repeats
+        self._batch_transfers = (
+            config.batch_transfers and config.use_replay and not config.use_last_episode
+        )
         self.batch_size = config.batch_size
         self.use_last_episode = config.use_last_episode
         self.run_steps = config.run_steps
@@ -140,10 +144,16 @@ class OffPolicyExperiment:
         if self.steps < self.learning_starts:
             return 0.0
 
-        # 2) train repeats
+        if self._batch_transfers:
+            block = self.replay_buffer.sample(self.batch_size, repeats=self.grad_repeats)
+            minibatches = (block[i] for i in range(self.grad_repeats))
+        else:
+            minibatches = (
+                self._make_minibatch(batch, last_episode) for _ in range(self.grad_repeats)
+            )
+
         total_loss = 0.0
-        for _ in range(self.grad_repeats):
-            mb = self._make_minibatch(batch, last_episode)
+        for mb in minibatches:
             total_loss += self.learner.train(
                 mb.rewards, mb.terminated, mb.states, mb.actions, mb.next_states
             )

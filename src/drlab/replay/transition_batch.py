@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 @dataclass
 class TransitionBatch:
+    """Aligned transition fields, optionally with a leading minibatch axis."""
+
     states: th.Tensor | np.ndarray       # [B, obs_dim]
     actions: th.Tensor | np.ndarray      # [B, 1] (int64/float32)
     rewards: th.Tensor | np.ndarray      # [B, 1] (float)
@@ -12,6 +14,18 @@ class TransitionBatch:
     truncated: th.Tensor | np.ndarray    # [B, 1] (bool), ends an episode only
     next_states: th.Tensor | np.ndarray  # [B, obs_dim]
     returns: th.Tensor | np.ndarray      # [B, 1] (float)
+
+    def __getitem__(self, index: int | slice) -> TransitionBatch:
+        """Index the first axis of every field."""
+        return TransitionBatch(
+            states=self.states[index],
+            actions=self.actions[index],
+            rewards=self.rewards[index],
+            terminated=self.terminated[index],
+            truncated=self.truncated[index],
+            next_states=self.next_states[index],
+            returns=self.returns[index],
+        )
 
     def to(self, device: th.device | str) -> TransitionBatch:
         return TransitionBatch(

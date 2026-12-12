@@ -91,11 +91,16 @@ class ReplayBuffer:
             returns=self.returns[:self.size],
         ).to(self.device)
 
-    def sample(self, batch_size: int) -> TransitionBatch:
+    def sample(self, batch_size: int, repeats: int | None = None) -> TransitionBatch:
+        """Sample with replacement, adding a leading minibatch axis when requested."""
         if self.size == 0:
             raise ValueError("Cannot sample from an empty buffer.")
-        b = min(int(batch_size), self.size)
-        idx = np.random.randint(0, self.size, size=b)
+        if repeats is not None and repeats < 1:
+            raise ValueError("repeats must be at least 1.")
+
+        size = min(int(batch_size), self.size)
+        shape = size if repeats is None else (repeats, size)
+        idx = np.random.randint(0, self.size, size=shape)
 
         return TransitionBatch(
             states=self.states[idx],

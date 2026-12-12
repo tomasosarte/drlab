@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import gymnasium as gym
 import numpy as np
@@ -121,6 +122,35 @@ class OffPolicyExperimentTest(unittest.TestCase):
                 self.assertEqual(experiment.learner.train_calls, 1)
             finally:
                 experiment.writer.close()
+
+    def test_batch_transfers_sample_once_and_train_each_minibatch(self):
+        for repeats in (1, 3):
+            with self.subTest(repeats=repeats), tempfile.TemporaryDirectory() as log_dir:
+                experiment = self.make_experiment(
+                    OffPolicyExperimentConfig(
+                        max_steps=1,
+                        batch_size=1,
+                        grad_repeats=repeats,
+                        use_last_episode=False,
+                        batch_transfers=True,
+                        log_dir=log_dir,
+                    )
+                )
+                try:
+                    experiment.steps = 1
+                    with patch.object(
+                        experiment.replay_buffer, "sample", wraps=experiment.replay_buffer.sample,
+                    ) as sample, patch.object(
+                        experiment.learner, "train", wraps=experiment.learner.train,
+                    ) as train:
+                        self.assertEqual(experiment._learn_from_batch(one_transition(), None), 7.0)
+
+                    sample.assert_called_once_with(1, repeats=repeats)
+                    self.assertEqual(train.call_count, repeats)
+                    for call in train.call_args_list:
+                        self.assertEqual(call.args[2].shape, (1, 1))
+                finally:
+                    experiment.writer.close()
 
     def test_warmup_steps_wraps_controller(self):
         with tempfile.TemporaryDirectory() as log_dir:

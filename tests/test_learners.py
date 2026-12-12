@@ -1,4 +1,5 @@
 import unittest
+from itertools import product
 from unittest.mock import patch
 
 import torch as th
@@ -16,6 +17,7 @@ from drlab.learners import (
     SACConfig,
     SACLearner,
 )
+from drlab.learners.off_policy._cuda_graph import _GraphedUpdate
 
 
 def parameters_changed(model, before):
@@ -43,7 +45,102 @@ def assert_optimizer_state_reset(test_case, optimizer):
             test_case.assertIsNotNone(parameter.grad)
 
 
+def make_graph_test_sac(device, optimizer_type, **config_options):
+    actor = th.nn.Linear(4, 4, device=device)
+    critic1 = th.nn.Linear(6, 1, device=device)
+    critic2 = th.nn.Linear(6, 1, device=device)
+    return SACLearner(
+        actor=actor,
+        critic1=critic1,
+        critic2=critic2,
+        actor_optimizer=optimizer_type(actor.parameters(), lr=3e-4),
+        critic_optimizer=optimizer_type([*critic1.parameters(), *critic2.parameters()], lr=3e-4),
+        config=SACConfig(
+            device=device,
+            action_shape=(2,),
+            **config_options,
+        ),
+    )
+
+
 class LearnerSmokeTest(unittest.TestCase):
+    def test_sac_cuda_graph_flags_require_cuda_device(self):
+        for flag in ("cuda_graph_critics", "cuda_graph_actor"):
+            with self.subTest(flag=flag), self.assertRaisesRegex(ValueError, "require a CUDA device"):
+                make_graph_test_sac("cpu", th.optim.Adam, **{flag: True})
+
+    @unittest.skipUnless(th.cuda.is_available(), "CUDA is required for graph replay")
+    def test_sac_cuda_graphs_match_eager_across_recaptures(self):
+        graph_modes = ((True, False), (False, True), (True, True))
+        for optimizer_type, (capture_critics, capture_actor) in product(
+            (th.optim.Adam, th.optim.SGD), graph_modes,
+        ):
+            with self.subTest(
+                optimizer=optimizer_type.__name__, critics=capture_critics, actor=capture_actor,
+            ), th.random.fork_rng(devices=[0]):
+                th.manual_seed(19)
+                eager = make_graph_test_sac("cuda:0", optimizer_type)
+                th.manual_seed(19)
+                graphed = make_graph_test_sac(
+                    "cuda:0", optimizer_type,
+                    cuda_graph_critics=capture_critics, cuda_graph_actor=capture_actor,
+                )
+                self.assertEqual(isinstance(graphed._run_critics, _GraphedUpdate), capture_critics)
+                self.assertEqual(isinstance(graphed._run_actor, _GraphedUpdate), capture_actor)
+                updates = tuple(
+                    update for update in (graphed._run_critics, graphed._run_actor)
+                    if isinstance(update, _GraphedUpdate)
+                )
+
+                if optimizer_type is th.optim.SGD:
+                    # Check that replay reattaches gradients if step() clears them.
+                    def clear_grads(optimizer, args, kwargs):
+                        optimizer.zero_grad(set_to_none=True)
+
+                    for learner in (eager, graphed):
+                        learner.actor_optimizer.register_step_post_hook(clear_grads)
+                        learner.critic_optimizer.register_step_post_hook(clear_grads)
+
+                data_rng = th.Generator().manual_seed(7)
+                for step, size in enumerate([4] * 5 + [6] * 10):
+                    if step == 10:
+                        eager.reset_optimizers()
+                        graphed.reset_optimizers()
+                        self.assertTrue(all(update._capture is None for update in updates))
+
+                    batch = (
+                        th.randn(size, 1, generator=data_rng).to("cuda:0"),
+                        th.zeros(size, 1, dtype=th.bool, device="cuda:0"),
+                        th.randn(size, 4, generator=data_rng).to("cuda:0"),
+                        th.randn(size, 2, generator=data_rng).to("cuda:0"),
+                        th.randn(size, 4, generator=data_rng).to("cuda:0"),
+                    )
+                    rng = th.cuda.get_rng_state("cuda:0")
+                    eager.train(*batch)
+                    expected_rng = th.cuda.get_rng_state("cuda:0")
+                    th.cuda.set_rng_state(rng, "cuda:0")
+                    graphed.train(*batch)
+
+                    self.assertTrue(th.equal(th.cuda.get_rng_state("cuda:0"), expected_rng))
+                    self.assertTrue(all(
+                        (update._capture is not None) == (step % 5 >= 3)
+                        for update in updates
+                    ))
+                    th.testing.assert_close(graphed.last_losses, eager.last_losses, rtol=1e-5, atol=1e-6)
+                    for name in ("actor", "critic1", "critic2", "critic1_target", "critic2_target",
+                                 "actor_optimizer", "critic_optimizer", "alpha_optimizer"):
+                        th.testing.assert_close(
+                            getattr(graphed, name).state_dict(), getattr(eager, name).state_dict(),
+                        )
+                    for name in ("actor", "critic1", "critic2"):
+                        for actual, expected in zip(
+                            getattr(graphed, name).parameters(),
+                            getattr(eager, name).parameters(),
+                            strict=True,
+                        ):
+                            th.testing.assert_close(actual.grad, expected.grad)
+                    th.testing.assert_close(graphed.log_alpha, eager.log_alpha)
+
     def test_all_on_policy_learners_reset_their_optimizer(self):
         cases = (
             (ReinforceLearner, ReinforceConfig(num_actions=2), 2),

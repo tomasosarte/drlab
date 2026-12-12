@@ -188,6 +188,10 @@ In `drlab`, `SACLearner` is usually paired with:
 Important config fields include:
 
 - `action_shape`: continuous action shape.
+- `cuda_graph_critics` and `cuda_graph_actor`: independently capture the critic
+  and actor gradient computations on CUDA. Both default to `False`. Optimizer
+  steps, entropy temperature updates, and target network updates run outside
+  these graphs.
 - `gamma`: discount factor.
 - `criterion`: critic loss.
 - `target_entropy`: desired policy entropy. If unset, it defaults to

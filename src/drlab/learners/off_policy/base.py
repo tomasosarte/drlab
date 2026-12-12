@@ -157,20 +157,28 @@ class OffPolicyLearner(ABC):
         parameters: list[Iterable[th.nn.Parameter]],
         clipnorm: float | None = None,
     ) -> None:
+        self._backward(loss, optimizer, parameters, clipnorm)
+        optimizer.step()
+
+    def _backward(
+        self,
+        loss: th.Tensor,
+        optimizer: th.optim.Optimizer,
+        parameters: list[Iterable[th.nn.Parameter]],
+        clipnorm: float | None = None,
+    ) -> None:
         parameter_groups = [tuple(group) for group in parameters]
-        parameters = [
+        flat_parameters = [
             parameter
             for group in parameter_groups
             for parameter in group
         ]
         optimizer.zero_grad(set_to_none=True)
-        loss.backward(inputs=parameters)
+        loss.backward(inputs=flat_parameters)
 
         if clipnorm is not None:
             for group in parameter_groups:
                 th.nn.utils.clip_grad_norm_(group, clipnorm)
-
-        optimizer.step()
 
     def requires_returns(self) -> bool:
         return False

@@ -54,6 +54,8 @@ class SACConfig(OffPolicyConfig):
 
     # SAC normally uses soft target updates with small tau.
     soft_target_update_param: float = 0.005
+    cuda_graph_critics: bool = False
+    cuda_graph_actor: bool = False
 
     @property
     def action_dim(self) -> int:

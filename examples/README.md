@@ -39,6 +39,15 @@ python examples/sac_metaworld.py --task reach --device cuda --cuda-graph-actions
 CUDA Graphs require a CUDA-enabled PyTorch build and fixed observation shapes.
 Random warmup and learner updates run outside the graph.
 
+To test CUDA Graphs for critic or actor gradients separately:
+
+```bash
+python examples/sac_metaworld.py --task reach --device cuda --cuda-graph-critics
+python examples/sac_metaworld.py --task reach --device cuda --cuda-graph-actor
+```
+
+Pass both flags to capture both gradient computations.
+
 ## TensorBoard
 
 TensorBoard logs are written under `runs/examples/`.

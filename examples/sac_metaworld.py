@@ -279,6 +279,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--warmup-steps", type=int, default=10_000)
     parser.add_argument("--cuda-graph-actions", action="store_true", help="Capture policy action selection on CUDA.")
+    parser.add_argument("--cuda-graph-critics", action="store_true", help="Capture critic gradient computation on CUDA.")
+    parser.add_argument("--cuda-graph-actor", action="store_true", help="Capture actor gradient computation on CUDA.")
     parser.add_argument("--learning-starts", type=int, default=1_000)
     parser.add_argument("--log-dir", default="runs/examples/sac_metaworld")
     return parser.parse_args()
@@ -343,6 +345,8 @@ def main() -> None:
             initial_alpha=np.e,
             clipnorm=args.clipnorm,
             criterion=HalfMSELoss(),
+            cuda_graph_critics=args.cuda_graph_critics,
+            cuda_graph_actor=args.cuda_graph_actor,
         ),
     )
     experiment = OffPolicyExperiment(

@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added independent CUDA Graph options for SAC critic and actor gradients.
+  Both are disabled by default and can be enabled in the MetaWorld example.
+
 ## [0.2.14] - 2026-12-12
 
 ### Added

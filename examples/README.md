@@ -22,15 +22,22 @@ python examples/compare_drlab_stable_baselines3.py --steps 10000
 
 ## MetaWorld
 
-Train SAC on one MetaWorld task with a Continual-World-style configuration:
+Train SAC on the MetaWorld reach task:
 
 ```bash
 python -m pip install metaworld
 python examples/sac_metaworld.py --task reach --device cuda
 ```
 
-The default run uses one million environment steps. Use `--steps` for a shorter
-run. The optimizer defaults to fused Adam on CUDA and regular Adam on CPU.
+Use `--device cpu` for CPU training or `--steps` for a shorter run.
+To capture action selection on CUDA:
+
+```bash
+python examples/sac_metaworld.py --task reach --device cuda --cuda-graph-actions
+```
+
+CUDA Graphs require a CUDA-enabled PyTorch build and fixed observation shapes.
+Random warmup and learner updates run outside the graph.
 
 ## TensorBoard
 

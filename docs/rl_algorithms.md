@@ -103,6 +103,10 @@ callbacks run immediately at it, then at each `step_callback_interval` afterward
 | `step_callback_interval` | Number of steps between callback calls. |
 | `learning_starts` | Step at which learning begins. Defaults to `batch_size`. |
 | `warmup_steps` | Initial steps that use random actions sampled from the environment. Defaults to `0`. |
+| `cuda_graph_actions` | Capture policy action selection on CUDA. Defaults to `False`. Requires fixed observation shapes. |
+
+`cuda_graph_actions=True` captures the policy's `choose()` operations. Random
+warmup, epsilon-greedy exploration, and learner updates run outside the graph.
 
 ### DQN
 

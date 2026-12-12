@@ -131,10 +131,7 @@ class OffPolicyLearner(ABC):
         actions: th.Tensor,
         next_states: th.Tensor,
     ) -> th.Tensor:
-        if not self.regularizers:
-            return states.new_tensor(0.0)
-
-        loss = states.new_tensor(0.0)
+        loss = states.new_zeros(())
 
         for regularizer, lam in zip(self.regularizers, self.reg_lams):
             value = regularizer(
@@ -147,7 +144,7 @@ class OffPolicyLearner(ABC):
             )
 
             if not th.is_tensor(value):
-                value = states.new_tensor(float(value))
+                value = states.new_full((), float(value))
 
             loss = loss + lam * value
 

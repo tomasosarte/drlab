@@ -26,6 +26,7 @@ class OffPolicyExperimentConfig:
     step_callback_interval: int | None = None
     learning_starts: int | None = None
     warmup_steps: int = 0
+    cuda_graph_actions: bool = False
 
 
 class OffPolicyExperiment:
@@ -70,6 +71,7 @@ class OffPolicyExperiment:
             config.gamma,
             learner.device,
             continous_actions,
+            cuda_graph_actions=config.cuda_graph_actions,
         )
         self.learner = learner
 

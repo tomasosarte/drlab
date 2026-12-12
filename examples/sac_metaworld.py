@@ -278,6 +278,7 @@ def parse_args() -> argparse.Namespace:
         help="Collect and then train for this many steps.",
     )
     parser.add_argument("--warmup-steps", type=int, default=10_000)
+    parser.add_argument("--cuda-graph-actions", action="store_true", help="Capture policy action selection on CUDA.")
     parser.add_argument("--learning-starts", type=int, default=1_000)
     parser.add_argument("--log-dir", default="runs/examples/sac_metaworld")
     return parser.parse_args()
@@ -359,6 +360,7 @@ def main() -> None:
             use_last_episode=False,
             grad_repeats=args.update_every,
             warmup_steps=args.warmup_steps,
+            cuda_graph_actions=args.cuda_graph_actions,
             learning_starts=args.learning_starts,
         ),
     )

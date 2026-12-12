@@ -3,7 +3,12 @@ import numpy as np
 import gymnasium as gym
 
 from drlab.replay import TransitionBatch
-from drlab.controllers import Controller, ContinuousActionController
+from drlab.controllers import (
+    Controller,
+    ContinuousActionController,
+    EpsilonGreedyController,
+    WarmupController,
+)
 
 class Runner:
 
@@ -15,7 +20,8 @@ class Runner:
             return_last_episode: bool = True,
             gamma: float = 0.99,
             device: str = "cpu",
-            continuous_actions: bool = False
+            continuous_actions: bool = False,
+            cuda_graph_actions: bool = False,
         ):
 
         self.env = env
@@ -29,13 +35,34 @@ class Runner:
             "continuous_actions=True requires controller to be a ContinuousActionController."
         )
 
+        if cuda_graph_actions and (
+            th.device(self.device).type != "cuda" or not th.cuda.is_available()
+        ):
+            raise ValueError("cuda_graph_actions=True requires an available CUDA device.")
+
         self.state, _ = self.env.reset()
+        if cuda_graph_actions:
+            self._enable_cuda_graph_actions()
+
         self.calculate_returns = calculate_returns
         self.return_last_episode = return_last_episode
         self.ep_len, self.ep_ret = 0, 0.0
         self._ep_states, self._ep_actions, self._ep_rewards = [], [], []
         self._ep_terminated, self._ep_truncated = [], []
         self._ep_next_states, self._ep_returns = [], []
+
+    def _enable_cuda_graph_actions(self) -> None:
+        policy = self.controller
+        while isinstance(policy, (WarmupController, EpsilonGreedyController)):
+            policy = policy.controller
+
+        policy.model.eval()
+        with th.cuda.device(self.device), th.inference_mode():
+            sample_obs = th.as_tensor(
+                self.state, dtype=th.float32, device=self.device,
+            ).unsqueeze(0)
+            with th.random.fork_rng(devices=[sample_obs.device]):
+                policy.choose = th.cuda.make_graphed_callables(policy.choose, (sample_obs,))
 
     def _discounted_returns(self, rewards: list[float]) -> list[float]:
         out = [0.0] * len(rewards)

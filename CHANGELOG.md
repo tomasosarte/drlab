@@ -7,12 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.2.12] - 2026-10-11
+## [0.2.12] - 2026-12-12
+
+### Added
+
+- Added optional CUDA Graph capture for action selection in `Runner` and
+  `OffPolicyExperiment`, with `--cuda-graph-actions` in the SAC MetaWorld example.
+  Random warmup and epsilon-greedy exploration run outside the graph. Capture
+  preparation preserves the PyTorch RNG state.
 
 ### Fixed
 
 - `OffPolicyExperiment.run()` preserves restored step counts, schedules callbacks
   from that count, and initializes the progress bar accordingly.
+- Off-policy regularization creates scalar tensors directly on the observation
+  device, avoiding a host-to-device scalar transfer during CUDA capture.
 
 ## [0.2.11] - 2026-08-20
 
